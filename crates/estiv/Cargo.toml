@@ -1,0 +1,14 @@
+[package]
+name = "estiv"
+description = "local ai assistant"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "estiv"
+path = "src/main.rs"
+
+[dependencies]
+estivation = { path = "../estivation" }
+tokio = { workspace = true }
