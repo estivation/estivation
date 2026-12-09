@@ -35,9 +35,5 @@ pub async fn get_model_list() -> Result<String, u8> {
         return Err(3);
     }
     let text = text_wrapped.unwrap();
-    return Ok(format!("reponse: {text}"));
+    return Ok(text);
 }
-
-// pub async fn send_prompt_to_responses_api(prompt: &str) -> Result<String, u8> {
-//     let base_url = get_base_url();
-// }å
