@@ -1,3 +1,5 @@
+use std::error::Error;
+
 fn get_base_url() -> String {
     let base_url = std::env::var("ESTIVATION_BASE_URL");
     if base_url.is_err() {
@@ -36,4 +38,8 @@ pub async fn get_model_list() -> Result<String, u8> {
     }
     let text = text_wrapped.unwrap();
     return Ok(text);
+}
+
+pub async fn send_prompt_to_api(prompt: String) -> Result<String, Box<dyn Error>> {
+    return Ok(format!("echo: {prompt}"));
 }
