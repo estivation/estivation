@@ -1,0 +1,13 @@
+[gate]
+mode = "regex"                     # off, regex, llm
+exclude_from_redaction = ["local"]
+
+custom_patterns = []
+allowlist = []
+
+redact_paths = true
+redact_email = true
+redact_phone_number = true
+
+[gate.llm]
+model = "omlx:lfm3"

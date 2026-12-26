@@ -1,0 +1,43 @@
+[[models]]
+id = "mistral-5-nano"
+provider = "mistral"
+display_name = "Mistral 5 Nano"
+capabilities = ["vision", "tool_calling", "reasoning"]
+thinking_efforts = ["low", "high", "max"]
+default_thinking = "high"
+context_window = 1000000
+max_output_tokens = 256000
+compaction_threshold = 800000
+temperature = 1.0
+top_p = 0.95
+pricing = { input_price = 0.105, output_price = 0.3, cached_input_price = 0.0125 }
+
+
+[[models]]
+id = "mistral-5-flash"
+provider = "mistral"
+display_name = "Mistral 5 Flash"
+capabilities = ["vision", "tool_calling", "reasoning"]
+thinking_efforts = ["low", "high", "max"]
+default_thinking = "high"
+context_window = 1000000
+max_output_tokens = 256000
+compaction_threshold = 800000
+temperature = 1.0
+top_p = 0.95
+pricing = { input_price = 0.21, output_price = 0.6, cached_input_price = 0.025 }
+
+
+[[models]]
+id = "mistral-small-latest"
+provider = "mistral"
+display_name = "Mistral Small 4"
+capabilities = ["vision", "tool_calling", "reasoning"]
+thinking_efforts = ["off", "high"]
+default_thinking = "high"
+context_window = 256000
+max_output_tokens = 64000
+compaction_threshold = 200000
+temperature = 1.0
+top_p = 0.95
+pricing = { input_price = 0.15, output_price = 0.6 }

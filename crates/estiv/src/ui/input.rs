@@ -18,16 +18,16 @@ const PROMPT_LIVE: &str = "estiv ❯ "; // displayed in current prompt input fie
 const PROMPT_COMMIT: &str = "❯ "; // displayed in committed prompt lines
 
 pub struct PromptState {
-    pub model: &'static str,
-    pub thinking: &'static str,
-    pub gateway_status: &'static str,
+    pub model: String,
+    pub reasoning: String,
+    pub gateway_status: String,
 }
 
 impl PromptState {
     fn status_line(&self) -> String {
         format!(
             "{} · thinking:{} · gateway {}",
-            self.model, self.thinking, self.gateway_status
+            self.model, self.reasoning, self.gateway_status
         )
     }
 }

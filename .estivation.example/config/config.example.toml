@@ -1,0 +1,14 @@
+default_model = "mistral:mistral-small-latest" # provider:model
+
+[routing]
+fallbacks = ["omlx:lfm3, mistral:mistral-5-nano"]
+
+[routing.cost_caps]
+session = 4.0
+day = 5.0
+week = 10.0
+month = 30.0
+
+[session]
+persistence = true
+session_dir = "~/.estivation"
