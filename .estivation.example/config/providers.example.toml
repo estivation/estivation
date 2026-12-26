@@ -1,0 +1,27 @@
+[[providers]]
+id = "mistral"
+display_name = "Mistral"
+base_url = "https://api.mistral.ai/v1"
+api_style = "responses"
+classification = "public"
+key = "keyring:estivation/mistral"
+headers = { "X-Title" = "estivation" }
+comment = "Mistral AI based in Europe"
+
+[[providers]]
+id = "omlx"
+display_name = "oMLX"
+base_url = "http://localhost:11435/v1"
+api_style = "responses"
+classification = "local"
+comment = "local oMLX server"
+enabled = true
+
+[[providers]]
+id = "ollama"
+display_name = "Ollama"
+base_url = "http://localhost:11434/v1"
+api_style = "responses"
+classification = "local"
+comment = "local Ollama server"
+enabled = false

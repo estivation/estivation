@@ -1,0 +1,11 @@
+[tools.read_file]
+classification = "public"
+default_permission = "ask"
+permissions = { local = "always" }
+
+[tools.read_file.config]
+
+[tools.write_file]
+classification = "public"
+default_permission = "ask"
+permissions = { local = "always" }

@@ -14,3 +14,4 @@ estivation = { path = "../estivation" }
 tokio = { workspace = true }
 serde_json = { workspace = true }
 crossterm = { workspace = true }
+uuid = { workspace = true }
