@@ -17,7 +17,7 @@ use crate::{
 #[derive(Deserialize)]
 pub struct ListDirArgs {
     pub path: Option<String>,
-    pub show_hidden: Option<String>,
+    pub show_hidden: Option<bool>,
     pub limit: Option<u64>,
 }
 
@@ -94,16 +94,45 @@ impl HarnessTool for ListDirTool {
         let args: ListDirArgs;
         match args_res {
             Ok(a) => args = a,
-            Err(_) => return Ok(ToolOutput::Error(String::from("Invalid arguments"))),
+            Err(e) => {
+                return Ok(ToolOutput::Error(format!("Invalid arguments: {e}")));
+            }
         }
         let path: &str = args.path.as_deref().unwrap_or(".");
+        let show_hidden = args.show_hidden.unwrap_or(false);
+        let limit = args.limit.unwrap_or(100).clamp(1, 500);
 
         let entries_res = tokio::fs::read_dir(path).await;
         let mut output: String = String::new();
         match entries_res {
             Ok(mut entries) => {
-                while let Some(entry) = entries.next_entry().await.unwrap() {
-                    output.push_str(format!("{}\n", entry.path().display().to_string()).as_str())
+                let mut taken: u64 = 0;
+                let mut truncated = false;
+                loop {
+                    match entries.next_entry().await {
+                        Ok(Some(entry)) => {
+                            let name = entry.file_name();
+                            if !show_hidden && name.to_string_lossy().starts_with('.') {
+                                continue;
+                            }
+                            if taken >= limit {
+                                truncated = true;
+                                break;
+                            }
+                            let display = entry.path().display().to_string();
+                            let display = display.strip_prefix("./").unwrap_or(display.as_str());
+                            output.push_str(display);
+                            output.push('\n');
+                            taken += 1;
+                        }
+                        Ok(None) => break,
+                        Err(e) => return Err(ToolError::Io(e)),
+                    }
+                }
+                if truncated {
+                    output.push_str(&format!(
+                        "\n[listing truncated at limit {limit}; raise \"limit\" to see more]\n"
+                    ));
                 }
                 Ok(ToolOutput::Text(output))
             }

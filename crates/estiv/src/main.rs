@@ -132,7 +132,12 @@ async fn main() {
                                 }
                                 match permission {
                                     PermissionDecision::Deny => {
-                                        // TODO: handle later
+                                        *result = Some(ToolCallResult {
+                                            content: String::from(
+                                                "The user denied this tool call. Do not retry it.",
+                                            ),
+                                            is_error: true,
+                                        });
                                     }
                                     PermissionDecision::AllowOnce => {
                                         let tool_find_res = app_state.tools.get(tool_name);
@@ -172,11 +177,24 @@ async fn main() {
                             }
                         }
                     }
-                    if response
+                    // Decide on the updated turn, not on the clone from before
+                    // tool execution. Only continue if the last response had
+                    // tool calls AND every call in the turn was answered.
+                    // Unanswered calls (harness errors) abort the turn instead
+                    // of sending an unanswered function_call back to the API.
+                    let last_has_call = current_turn
+                        .model_responses
+                        .last()
+                        .unwrap()
                         .output
                         .iter()
-                        .all(|o| !matches!(o, ModelOutput::ToolCall { .. }))
-                    {
+                        .any(|o| matches!(o, ModelOutput::ToolCall { .. }));
+                    let all_answered = current_turn.model_responses.iter().all(|r| {
+                        r.output.iter().all(|o| {
+                            !matches!(o, ModelOutput::ToolCall { result: None, .. })
+                        })
+                    });
+                    if !last_has_call || !all_answered {
                         session.lock().unwrap().turns.push(current_turn);
                         break;
                     }

@@ -98,7 +98,9 @@ impl HarnessTool for ReadFileTool {
         let args: ReadFileArgs;
         match args_res {
             Ok(a) => args = a,
-            Err(_) => return Ok(ToolOutput::Error(String::from("Invalid arguments"))),
+            Err(e) => {
+                return Ok(ToolOutput::Error(format!("Invalid arguments: {e}")));
+            }
         }
         let path: &str = args.path.as_str();
         let file = match tokio::fs::File::open(path).await {

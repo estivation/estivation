@@ -14,6 +14,7 @@ use crate::{
         state::model_reference::ProviderModelCatalog,
         tools::{get_all_tools, tool::HarnessTool},
     },
+    prompts,
 };
 
 pub struct AppState {
@@ -24,6 +25,7 @@ pub struct AppState {
     pub gateway: Mutex<Gateway>,
     pub config: Config,
     pub tools: HashMap<String, Box<dyn HarnessTool>>,
+    pub developer_instuctions: String,
 }
 
 impl AppState {
@@ -45,6 +47,7 @@ impl AppState {
                                 gateway: Mutex::new(Gateway::new(config.gateway.clone())),
                                 config: config,
                                 tools: t,
+                                developer_instuctions: prompts::DEFAULT_SYSTEM_PROMPT.to_string(),
                             })
                         }
                         Err(e) => Err(e),
