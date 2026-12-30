@@ -111,7 +111,7 @@ pub struct TomlToolsFile {
     pub tools: HashMap<String, TomlTool>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct TomlTool {
     pub classification: Option<Classification>,
@@ -120,7 +120,7 @@ pub struct TomlTool {
     pub config: Option<toml::Value>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct TomlPermissions {
     pub public: Option<ToolPermission>,

@@ -63,7 +63,7 @@ pub async fn route_request(turn: Turn, state: &AppState) -> Result<Turn, ApiErro
             .ok_or(ApiError::RequestFailed)?
             .lock()
             .map_err(|_| ApiError::RequestFailed)?;
-        build_responses_api_request(&session, &turn)
+        build_responses_api_request(&session, &turn, state)
     };
     let model_ref_for_provider =
         ModelRef::parse(turn.model.as_str()).ok_or(ApiError::RequestFailed)?;

@@ -147,6 +147,7 @@ impl ModelResponse {
                     id: call_id,
                     tool_name: name,
                     arguments: Some(arguments),
+                    result: None,
                 }),
             }
         }
@@ -190,8 +191,15 @@ pub enum ModelOutput {
         id: String,
         tool_name: String,
         arguments: Option<String>,
+        result: Option<ToolCallResult>,
     },
     Reasoning {
         content: String,
     },
+}
+
+#[derive(Clone)]
+pub struct ToolCallResult {
+    pub content: String,
+    pub is_error: bool,
 }

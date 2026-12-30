@@ -2,19 +2,44 @@ use std::{collections::HashMap, fmt, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::ConfigError;
+use crate::{
+    config::ConfigError,
+    models::config::toml_config_models::{TomlPermissions, TomlTool},
+};
 
 // =======================
 // Config
 // =======================
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialOrd, Ord, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Classification {
+    Unkown,
     Public,
     Trusted,
     Local,
-    Unkown,
+}
+
+impl Classification {
+    fn provider_rank(&self) -> u8 {
+        match self {
+            Classification::Unkown | Classification::Public => 1,
+            Classification::Trusted => 2,
+            Classification::Local => 3,
+        }
+    }
+
+    fn tool_rank(&self) -> u8 {
+        match self {
+            Classification::Public => 1,
+            Classification::Trusted => 2,
+            Classification::Local | Classification::Unkown => 3,
+        }
+    }
+}
+
+pub fn tool_visible_for(provider: &Classification, tool: &Classification) -> bool {
+    provider.provider_rank() >= tool.tool_rank()
 }
 
 pub struct Config {
@@ -23,7 +48,6 @@ pub struct Config {
     pub session: Option<SessionConfig>,
     pub providers: Vec<InferenceProvider>,
     pub models: Vec<Model>,
-    pub tools: Vec<HarnessTool>,
     pub gateway: GatewayConfig,
 }
 
@@ -34,7 +58,6 @@ impl Config {
         mut session: Option<SessionConfig>,
         providers: Vec<InferenceProvider>,
         models: Vec<Model>,
-        tools: Vec<HarnessTool>,
         gateway: GatewayConfig,
     ) -> Result<Self, ConfigError> {
         // models && default_model
@@ -65,7 +88,6 @@ impl Config {
             session: session,
             providers: providers,
             models: models,
-            tools: tools,
             gateway: gateway,
         });
     }
@@ -247,30 +269,40 @@ impl fmt::Display for ModelThinkingEffort {
 // Tools
 // =======================
 
-pub struct HarnessTool {
+pub struct ToolConfig {
     pub classification: Classification,
     pub default_permission: ToolPermission,
     pub permissions: Option<ToolPermissions>,
-    pub config: Option<toml::Value>,
 }
 
-impl HarnessTool {
+impl ToolConfig {
     pub fn new(
-        classification: Classification,
+        classification: Option<Classification>,
         default_permission: Option<ToolPermission>,
         permissions: Option<ToolPermissions>,
-        config: Option<toml::Value>,
     ) -> Self {
         Self {
-            classification: classification,
+            classification: classification.unwrap_or(Classification::Unkown),
             default_permission: default_permission.unwrap_or(ToolPermission::Ask),
             permissions: permissions,
-            config: config,
         }
+    }
+
+    pub fn from_toml(toml: Option<TomlTool>) -> Option<Self> {
+        return if toml.is_none() {
+            None
+        } else {
+            let t = toml.unwrap();
+            Some(Self {
+                classification: t.classification.unwrap_or(Classification::Unkown),
+                default_permission: t.default_permission.unwrap_or(ToolPermission::Ask),
+                permissions: None,
+            })
+        };
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum ToolPermission {
     Never,
@@ -282,6 +314,33 @@ pub struct ToolPermissions {
     pub public: Option<ToolPermission>,
     pub trusted: Option<ToolPermission>,
     pub local: Option<ToolPermission>,
+}
+
+impl ToolPermissions {
+    pub fn new(
+        public: Option<ToolPermission>,
+        trusted: Option<ToolPermission>,
+        local: Option<ToolPermission>,
+    ) -> Self {
+        Self {
+            public: public,
+            trusted: trusted,
+            local: local,
+        }
+    }
+
+    pub fn from_toml(toml: Option<TomlPermissions>) -> Option<Self> {
+        return if toml.is_none() {
+            None
+        } else {
+            let t = toml.unwrap();
+            Some(Self {
+                public: t.public,
+                trusted: t.trusted,
+                local: t.local,
+            })
+        };
+    }
 }
 
 // =======================

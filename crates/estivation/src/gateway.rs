@@ -80,6 +80,6 @@ impl Gateway {
     }
 
     fn resubstitute_values(&mut self, censored_text: String) -> String {
-        censored_text
+        censored_text // TODO(jd): implement method
     }
 }

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use thiserror::Error;
 
 use crate::{
@@ -5,14 +7,15 @@ use crate::{
     models::{
         config::{
             internal_config_models::{
-                Config, GatewayConfig, GatewayGateLlm, HarnessTool, InferenceProvider, Model,
-                ModelPricing, RoutingConfig, SessionConfig,
+                Config, GatewayConfig, GatewayGateLlm, InferenceProvider, Model, ModelPricing,
+                RoutingConfig, SessionConfig, ToolConfig, ToolPermissions,
             },
             toml_config_models::{
                 TomlConfigFile, TomlGatewayFile, TomlModelsFile, TomlProviderFile, TomlToolsFile,
             },
         },
         state::model_reference::ModelRef,
+        tools::get_all_tools,
     },
 };
 
@@ -40,6 +43,8 @@ pub enum ConfigError {
     InvalidConfig { file: String },
     #[error("Not yet supported configuration value. Drop by later to use this configuration")]
     NotYetSupportedConfigValue,
+    #[error("Missing configuration parameter. See information for more")]
+    MissingConfigurationParameter { param: String },
 }
 
 pub fn get_api_key(key_identifier: String) -> Result<String, ConfigError> {
@@ -68,7 +73,6 @@ pub fn get_api_key(key_identifier: String) -> Result<String, ConfigError> {
 /// - ~/.estivation/config/config.toml
 /// - ~/.estivation/config/providers.toml
 /// - ~/.estivation/config/models.toml
-/// - ~/.estivation/config/tools.toml
 /// - ~/.estivation/config/gateway.toml
 ///
 /// It returns a config or a ConfigError
@@ -200,11 +204,17 @@ pub fn load_config() -> Result<Config, ConfigError> {
         }
         Err(e) => return Err(ConfigError::Io { fs_error: e }),
     }
-    let tools_list: Vec<HarnessTool> = vec![];
-    // for tool in tools_file.tools {
-    //     tools_list.push(HarnessTool::new(tool))
-    // }
-
+    let mut tools_map: HashMap<String, ToolConfig> = HashMap::new();
+    for tool in tools_file.tools {
+        tools_map.insert(
+            tool.0,
+            ToolConfig::new(
+                tool.1.classification,
+                tool.1.default_permission,
+                ToolPermissions::from_toml(tool.1.permissions),
+            ),
+        );
+    }
     // gateway.toml
     let gateway_file_res = load_toml_file::<TomlGatewayFile>(
         &home_dir
@@ -285,7 +295,6 @@ pub fn load_config() -> Result<Config, ConfigError> {
         session,
         provider_list,
         models_list,
-        tools_list,
         gateway,
     );
     let config: Config;

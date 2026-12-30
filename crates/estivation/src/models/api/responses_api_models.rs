@@ -13,7 +13,7 @@ pub struct ResponsesRequest {
     pub background: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conversation: Option<serde_json::Value>,
-    pub input: Vec<ResponsesChatMessage>,
+    pub input: Vec<ResponsesInputElement>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instructions: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -48,7 +48,7 @@ pub struct ResponsesRequest {
 
 impl ResponsesRequest {
     pub fn new(
-        input: Vec<ResponsesChatMessage>,
+        input: Vec<ResponsesInputElement>,
         model: String,
         reasoning: ResponsesReasoning,
         tools: Vec<ResponsesTool>,
@@ -148,10 +148,95 @@ impl ResponsesReasoning {
     }
 }
 
+// NOTE: Per Mistral spec the input item types are "message", "function_call",
+// "function_call_output" and "reasoning".
+// - EasyInputMessage was removed: this crate only serializes input and always
+//   sends the full message form, so the tag-less easy form never occurs.
+// - OutputMessage deviates from the spec (an echoed assistant message has
+//   type "message", not "output_message"). Kept for now pending the decision
+//   between echoing prior output items verbatim vs. re-rendering assistant
+//   history as fresh `Message` items with role "assistant".
 #[derive(Serialize)]
-pub struct ResponsesChatMessage {
-    pub role: ResponsesChatMessageRole,
-    pub content: String,
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ResponsesInputElement {
+    Message {
+        role: ResponsesChatMessageRole,
+        content: Vec<ResponsesInputElementMessageType>,
+        status: ResponsesResponseStatus,
+    },
+    OutputMessage {
+        id: String,
+        content: Vec<ResponsesResponseOutputItemContent>,
+        phase: ResponsesResponseOutputItemMessagePhase,
+        role: ResponsesChatMessageRole,
+        status: ResponsesResponseStatus,
+    },
+    FunctionCall {
+        arguments: String,
+        #[serde(rename = "async")]
+        is_async: Option<bool>,
+        call_id: String,
+        caller: Option<ResponsesToolAllowedCallers>,
+        id: Option<String>,
+        name: String,
+        namespace: Option<String>,
+        status: ResponsesResponseStatus,
+    },
+    FunctionCallOutput {
+        call_id: String,
+        //caller (aber anders als oben)
+        id: Option<String>,
+        name: Option<String>,
+        namespace: Option<String>,
+        // Spec example shows output as a plain string; can become a content-part
+        // enum later if structured outputs are needed.
+        output: String,
+        status: ResponsesResponseStatus,
+    },
+    Reasoning {
+        content: Option<ResponsesResponseOutputItemContent>,
+        encrypted_content: Option<String>,
+        id: String,
+        status: ResponsesResponseStatus,
+        summary: Vec<ResponsesResponseOutputItemReasoningResponseContent>,
+    },
+}
+
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ResponsesInputElementMessageType {
+    InputText {
+        text: String,
+    },
+    InputImage {
+        detail: ResponsesResponseInputElementImageDetails,
+        file_id: Option<String>,
+        image_url: Option<String>,
+    },
+    InputFile {
+        detail: ResponsesResponseInputElementFileDetails,
+        file_data: Option<String>,
+        file_id: Option<String>,
+        file_url: Option<String>,
+        filename: Option<String>,
+    },
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ResponsesResponseInputElementImageDetails {
+    Low,
+    High,
+    Auto,
+    Original,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ResponsesResponseInputElementFileDetails {
+    Auto,
+    Low,
+    High,
 }
 
 #[derive(Serialize)]
@@ -272,7 +357,7 @@ pub enum ResponsesResponseServiceTier {
     Ultrafast,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ResponsesResponseStatus {
     Completed,
@@ -320,7 +405,7 @@ pub enum ResponsesResponseOutputItem {
         #[serde(rename = "async")]
         is_async: Option<bool>,
         call_id: String,
-        caller: ResponsesResponseOutputItemFunctionCallCaller,
+        caller: Option<ResponsesResponseOutputItemFunctionCallCaller>,
         id: Option<String>,
         name: String,
         namespace: Option<String>,
@@ -335,7 +420,7 @@ pub enum ResponsesResponseOutputItem {
     },
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct ResponsesResponseOutputItemReasoningResponseContent {
     pub text: String,
     #[serde(rename = "type")]
@@ -352,7 +437,7 @@ pub enum ResponsesResponseOutputItemFunctionCallCaller {
     },
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ResponsesResponseOutputItemContent {
     OutputText {
@@ -364,7 +449,7 @@ pub enum ResponsesResponseOutputItemContent {
     },
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ResponsesResponseOutputTextAnnotation {
     FileCitation {
@@ -391,7 +476,7 @@ pub enum ResponsesResponseOutputTextAnnotation {
     },
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub enum ResponsesResponseOutputItemMessagePhase {
     Commentary,

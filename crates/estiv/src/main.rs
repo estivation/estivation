@@ -8,11 +8,15 @@ use estivation::config::ConfigError;
 use estivation::gateway::GatewayError;
 use estivation::models::config::internal_config_models::ModelThinkingEffort;
 use estivation::models::device_models::Device;
-use estivation::models::session::{ModelOutput, ModelResponse, Session, Turn, UserPrompt};
+use estivation::models::session::{
+    ModelOutput, ModelResponse, Session, ToolCallResult, Turn, UserPrompt,
+};
 
 use estivation::models::state::app_state::AppState;
+use estivation::models::tools::tool::{ToolError, ToolOutput};
 
 use crate::ui::input::{self, InputBlock, InputResult};
+use crate::ui::tool_permission_renderer::{PermissionDecision, ask_permission};
 
 #[tokio::main]
 async fn main() {
@@ -94,7 +98,8 @@ async fn main() {
                     }
                     let response = response_res.unwrap();
                     current_turn.model_responses.push(response.clone());
-                    for item in &response.output {
+                    let stored = current_turn.model_responses.last_mut().unwrap();
+                    for item in &mut stored.output {
                         match item {
                             ModelOutput::Reasoning { content } => {
                                 println!("{}", content.clone().dim().italic())
@@ -104,8 +109,66 @@ async fn main() {
                                 id,
                                 tool_name,
                                 arguments,
+                                result,
                             } => {
-                                // TODO: work on tool call
+                                if result.is_some() {
+                                    eprintln!(
+                                        "This canot happen. A tool call cannot come back with a result already filled in"
+                                    );
+                                    break;
+                                }
+                                println!(
+                                    "{} wants to be used with arguments {}",
+                                    tool_name,
+                                    arguments.as_deref().unwrap_or("(none)")
+                                );
+                                let permission = ask_permission(tool_name, arguments.as_deref());
+                                let args: serde_json::Value;
+                                if arguments.is_none() {
+                                    args = serde_json::Value::Null;
+                                } else {
+                                    args = serde_json::from_str(arguments.as_deref().unwrap())
+                                        .unwrap_or(serde_json::Value::Null);
+                                }
+                                match permission {
+                                    PermissionDecision::Deny => {
+                                        // TODO: handle later
+                                    }
+                                    PermissionDecision::AllowOnce => {
+                                        let tool_find_res = app_state.tools.get(tool_name);
+                                        let tool_result: Result<ToolOutput, ToolError>;
+                                        match tool_find_res {
+                                            Some(tool) => tool_result = tool.execute(args).await,
+                                            None => {
+                                                eprintln!("tool could not be found");
+                                                break;
+                                            }
+                                        };
+                                        match tool_result {
+                                            Ok(res) => match res {
+                                                ToolOutput::Error(e) => {
+                                                    *result = Some(ToolCallResult {
+                                                        content: e,
+                                                        is_error: true,
+                                                    });
+                                                }
+                                                ToolOutput::Json(j) => {}
+                                                ToolOutput::Text(t) => {
+                                                    *result = Some(ToolCallResult {
+                                                        content: t,
+                                                        is_error: false,
+                                                    })
+                                                }
+                                            },
+                                            Err(e) => {
+                                                eprintln!("error while executing tool: {}", e)
+                                            }
+                                        }
+                                    }
+                                    PermissionDecision::AllowAlways => {
+                                        // TODO: handle later
+                                    }
+                                }
                             }
                         }
                     }
