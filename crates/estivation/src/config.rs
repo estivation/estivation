@@ -15,7 +15,6 @@ use crate::{
             },
         },
         state::model_reference::ModelRef,
-        tools::get_all_tools,
     },
 };
 
@@ -27,6 +26,8 @@ pub enum ConfigError {
     MissingBaseUrl,
     #[error("Default model not definied in models")]
     UnknownDefaultModel,
+    #[error("unknown provider referenced. Please check providers.toml for typos")]
+    UnknownProvider { provider: String },
     #[error("no models defined in models.toml")]
     EmptyModelsList,
     #[error("File path not found")]

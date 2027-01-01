@@ -8,10 +8,7 @@ use crate::{
             internal_config_models::{Classification, ToolConfig, ToolPermission, ToolPermissions},
             toml_config_models::TomlTool,
         },
-        tools::{
-            read_file_tool::ReadFileSettings,
-            tool::{HarnessTool, HarnessToolSettings, ToolError, ToolOutput},
-        },
+        tools::tool::{HarnessTool, HarnessToolSettings, ToolError, ToolOutput},
     },
 };
 
@@ -72,13 +69,13 @@ impl HarnessTool for WriteFileTool {
     }
 
     async fn execute(&self, arguments: serde_json::Value) -> Result<ToolOutput, ToolError> {
-        let args_res: Result<WriteFileArgs, serde_json::Error> = serde_json::from_value(arguments);
-        let args: WriteFileArgs;
-        match args_res {
-            Ok(a) => args = a,
-            Err(_) => return Ok(ToolOutput::Error(String::from("Invalid arguments"))),
-        }
-        let path: &str = args.path.as_str();
+        // let args_res: Result<WriteFileArgs, serde_json::Error> = serde_json::from_value(arguments);
+        // let args: WriteFileArgs;
+        // match args_res {
+        //     Ok(a) => args = a,
+        //     Err(_) => return Ok(ToolOutput::Error(String::from("Invalid arguments"))),
+        // }
+        // let path: &str = args.path.as_str();
         return Err(ToolError::Unexpected(String::from(
             "write file not yet implemented",
         )));

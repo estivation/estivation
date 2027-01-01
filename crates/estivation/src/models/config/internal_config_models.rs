@@ -70,8 +70,13 @@ impl Config {
         }
 
         // provider
-        for model in models.clone() {
-            // Check if providers exist
+        for model in &models {
+            let provider = providers.iter().find(|p| p.id == model.provider);
+            if provider.is_none() {
+                return Err(ConfigError::UnknownProvider {
+                    provider: model.provider.clone(),
+                });
+            }
         }
 
         // session

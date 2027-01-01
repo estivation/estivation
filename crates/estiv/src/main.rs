@@ -117,11 +117,6 @@ async fn main() {
                                     );
                                     break;
                                 }
-                                println!(
-                                    "{} wants to be used with arguments {}",
-                                    tool_name,
-                                    arguments.as_deref().unwrap_or("(none)")
-                                );
                                 let permission = ask_permission(tool_name, arguments.as_deref());
                                 let args: serde_json::Value;
                                 if arguments.is_none() {
@@ -139,7 +134,8 @@ async fn main() {
                                             is_error: true,
                                         });
                                     }
-                                    PermissionDecision::AllowOnce => {
+                                    PermissionDecision::AllowOnce
+                                    | PermissionDecision::AllowAlways => {
                                         let tool_find_res = app_state.tools.get(tool_name);
                                         let tool_result: Result<ToolOutput, ToolError>;
                                         match tool_find_res {
@@ -152,13 +148,23 @@ async fn main() {
                                         match tool_result {
                                             Ok(res) => match res {
                                                 ToolOutput::Error(e) => {
+                                                    eprintln!(
+                                                        "{}",
+                                                        format!("error executing tool, model will retry: {e}").dim().red()
+                                                    );
                                                     *result = Some(ToolCallResult {
                                                         content: e,
                                                         is_error: true,
                                                     });
                                                 }
-                                                ToolOutput::Json(j) => {}
+                                                ToolOutput::Json(j) => {
+                                                    *result = Some(ToolCallResult {
+                                                        content: j.to_string(),
+                                                        is_error: false,
+                                                    })
+                                                }
                                                 ToolOutput::Text(t) => {
+                                                    println!("{}", t.clone().dim());
                                                     *result = Some(ToolCallResult {
                                                         content: t,
                                                         is_error: false,
@@ -169,10 +175,7 @@ async fn main() {
                                                 eprintln!("error while executing tool: {}", e)
                                             }
                                         }
-                                    }
-                                    PermissionDecision::AllowAlways => {
-                                        // TODO: handle later
-                                    }
+                                    } // PermissionDecision::AllowAlways => {} // Currently handled as allow once
                                 }
                             }
                         }
@@ -190,9 +193,9 @@ async fn main() {
                         .iter()
                         .any(|o| matches!(o, ModelOutput::ToolCall { .. }));
                     let all_answered = current_turn.model_responses.iter().all(|r| {
-                        r.output.iter().all(|o| {
-                            !matches!(o, ModelOutput::ToolCall { result: None, .. })
-                        })
+                        r.output
+                            .iter()
+                            .all(|o| !matches!(o, ModelOutput::ToolCall { result: None, .. }))
                     });
                     if !last_has_call || !all_answered {
                         session.lock().unwrap().turns.push(current_turn);
