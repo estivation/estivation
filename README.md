@@ -35,4 +35,4 @@ v0.1 is explicitly incomplete. These parts are missing or unfinished:
 
 ## License
 
-MIT OR Apache-2.0, as declared in `Cargo.toml`. A LICENSE file is still to be added.
+MIT OR Apache-2.0, as declared in `Cargo.toml`. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE); attribution notices live in [NOTICE](NOTICE).
